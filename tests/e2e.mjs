@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const [FX, SHOT] = process.argv.slice(2), page_ = "file://" + resolve("index.html");
 const f = n => join(FX, readdirSync(FX).find(x => x.normalize() === n.normalize()));
-const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+const b = await chromium.launch({ channel: process.env.PW_CHANNEL }), p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("console", m => m.type() === "error" && errs.push(m.text()));
 await p.goto(page_);
 const t = id => p.textContent("#" + id), shot = n => p.screenshot({ path: join(SHOT, n + ".png") });
@@ -58,7 +58,7 @@ await ok("zip 열기 → 안 그림 순서, 글, Backspace 없음(맨 위)", asy
   await p.setInputFiles("#fileIn", f("만화.zip")); await p.waitForTimeout(300);
   assert.deepEqual(await p.$$eval("#list li", l => l.map(x => x.title)), ["설명.txt", "쪽_1.png", "쪽_2.png", "쪽_3.png"]);
   assert.equal(await p.getAttribute("body", "data-mode"), "txt"); assert.match(await t("pages"), /zip 안 글/);
-  await p.keyboard.press("PageDown"); assert.equal(await p.getAttribute("body", "data-mode"), "img"); await shot("5_zip");
+  await p.keyboard.press("PageDown"); await p.waitForFunction(() => document.body.dataset.mode === "img", null, { timeout: 3000 }); await shot("5_zip"); // zip 안 그림은 꺼내는 데 시간이 걸린다
 });
 await ok("폴더 안 zip → 들어갔다 Backspace로 나오기", async () => {
   await p.setInputFiles("#dirIn", FX); await p.waitForTimeout(300);

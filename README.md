@@ -36,6 +36,6 @@
 
 ## 검사(개발용)
 - `node --test` : 핵심 부품 15개 (zip·글자 감지·쪽 나누기·md 안전)
-- `python -I tests/make_fixtures.py <폴더>` 후 `node tests/e2e.mjs <폴더> <스크린샷폴더>` : 화면 10개 (playwright 필요)
+- `python -I tests/make_fixtures.py <폴더>` 후 `node tests/e2e.mjs <폴더> <스크린샷폴더>` : 화면 10개 (playwright 필요, 설치된 크롬으로 돌리려면 ``PW_CHANNEL=chrome``)
 - `python tests/test_open.py` : 오른쪽 버튼 서버 7개 (빈 경로·목록 밖 파일·다른 주소 막기)
 - `node tests/e2e_open.mjs <가짜파일폴더>` : 오른쪽 버튼 화면 3개 (설치된 크롬으로 돌리려면 `PW_CHANNEL=chrome`)
