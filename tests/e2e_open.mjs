@@ -1,4 +1,4 @@
-﻿// 오른쪽 버튼 열기 화면 검사: readsnap_open 서버로 가짜 폴더를 열어 실제 크롬으로 확인.
+// 오른쪽 버튼 열기 화면 검사: readsnap_open 서버로 가짜 폴더를 열어 실제 크롬으로 확인.
 // 실행: node tests/e2e_open.mjs <가짜파일 폴더>   (가짜파일은 python -I tests/make_fixtures.py <폴더>로 만든다)
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -22,12 +22,19 @@ const t = id => p.textContent("#" + id);
 
 await ok("사진 한 장으로 열면 폴더 전체가 이름 순, 고른 사진부터", async () => {
   const { py, url } = await serve(real("그림_2.png"));
+  await p.setViewportSize({ width: 1920, height: 1300 }); // 가짜 그림(600×800)보다 보기 칸이 커야 키우기를 검사할 수 있다
   try {
     await p.goto(url); await p.waitForSelector("#list li");
     const names = await p.$$eval("#list li", l => l.map(x => x.title));
     assert.deepEqual(names.slice(0, 3).map(x => x.normalize()), ["그림_1.png", "그림_2.png", "그림_10.png"]);
     assert.equal(await p.getAttribute("body", "data-mode"), "img");
     assert.match(await t("pos"), /^2 \//);
+    // 작은 그림도 창 틀에 맞게 키운다: 그림이 보기 칸의 가로나 세로를 꽉 채워야 함
+    await p.waitForFunction(() => document.querySelector("#imgbox img")?.naturalWidth > 0);
+    const fill = await p.$eval("#imgbox img", im => { const b = im.parentElement, s = Math.min(b.clientWidth / im.naturalWidth, b.clientHeight / im.naturalHeight);
+      return { s, w: im.getBoundingClientRect().width, h: im.getBoundingClientRect().height, bw: b.clientWidth, bh: b.clientHeight }; });
+    assert.ok(fill.s > 1, "가짜 그림이 칸보다 작아야 검사가 의미 있음");
+    assert.ok(Math.abs(fill.w - fill.bw) < 2 || Math.abs(fill.h - fill.bh) < 2, JSON.stringify(fill));
     await p.keyboard.press("ArrowRight"); await p.waitForFunction(() => /^3 \//.test(document.getElementById("pos").textContent));
   } finally { py.kill(); }
 });
