@@ -1,50 +1,31 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ReadSnap 시험</title>
-<style>body{font:15px/1.6 system-ui,"Malgun Gothic",sans-serif;margin:16px;max-width:720px}
-section{border:1px solid #ccc;border-radius:8px;padding:12px;margin:12px 0}button,label.b{display:inline-block;padding:10px 14px;margin:4px 0;border:1px solid #888;border-radius:6px;background:#f4f4f4;font-size:15px}
-pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;font-size:13px}img{max-width:100%;max-height:300px}.ok{color:#080}.no{color:#c00}</style></head>
-<body><h1>ReadSnap 위험 가정 시험</h1>
-<p>이 페이지는 파일을 기기 밖으로 보내지 않습니다. 결과 글을 길게 눌러 복사해 보내 주세요.</p>
-<section><h2>① 폴더 열기</h2><div id="r1"></div>
-<button id="dirBtn">폴더 열기 (방법 1)</button>
-<label class="b">폴더 열기 (방법 2)<input id="dirInput" type="file" webkitdirectory hidden></label>
-<label class="b">파일 여러 개 열기<input id="multi" type="file" multiple hidden></label><pre id="o1"></pre></section>
-<section><h2>② zip 열기 (큰 파일도)</h2><label class="b">zip 고르기<input id="zip" type="file" accept=".zip,.cbz" hidden></label><pre id="o2"></pre><img id="zimg" alt=""></section>
-<section><h2>③ 글자 깨짐 (txt)</h2><label class="b">txt 고르기<input id="txt" type="file" accept=".txt,.md,text/plain" hidden></label><pre id="o3"></pre></section>
-<script>
-const $=id=>document.getElementById(id), say=(id,s)=>$(id).textContent+=s+"\n";
-$("r1").innerHTML=("showDirectoryPicker" in window?'<span class="ok">방법 1 지원</span>':'<span class="no">방법 1 미지원</span>')+" · "+("webkitdirectory" in document.createElement("input")?'<span class="ok">방법 2 지원</span>':'<span class="no">방법 2 미지원</span>');
-$("dirBtn").onclick=async()=>{try{const d=await showDirectoryPicker();let n=0;for await(const _ of d.values())n++;say("o1","방법 1 성공: "+d.name+" 안 항목 "+n+"개")}catch(e){say("o1","방법 1 실패: "+e.name+" "+e.message)}};
-$("dirInput").onchange=e=>say("o1","방법 2: 파일 "+e.target.files.length+"개"+(e.target.files[0]?" 예: "+e.target.files[0].webkitRelativePath:""));
-$("multi").onchange=e=>say("o1","여러 개: "+e.target.files.length+"개");
-const u16=(v,o)=>v.getUint16(o,true),u32=(v,o)=>v.getUint32(o,true);
-async function zipList(f){ // 끝부분만 읽어 목록을 얻는다 (통째로 메모리에 올리지 않기 위해)
- const tail=Math.min(f.size,66000),b=new DataView(await f.slice(f.size-tail).arrayBuffer());
- let p=-1;for(let i=tail-22;i>=0;i--)if(u32(b,i)===0x06054b50){p=i;break}
- if(p<0)throw Error("zip 끝 표시 못 찾음");
- const cnt=u16(b,p+10),cdSize=u32(b,p+12),cdOff=u32(b,p+16);
- if(cdOff===0xFFFFFFFF)throw Error("4GB 넘는 zip64 형식(1차 범위 밖)");
- const c=new DataView(await f.slice(cdOff,cdOff+cdSize).arrayBuffer()),out=[];let q=0;
- for(let k=0;k<cnt;k++){const nl=u16(c,q+28),el=u16(c,q+30),cl=u16(c,q+32),fl=u16(c,q+8);
-  const nb=new Uint8Array(c.buffer,q+46,nl);const name=new TextDecoder(fl&0x800?"utf-8":"euc-kr").decode(nb);
-  out.push({name,method:u16(c,q+10),csize:u32(c,q+20),size:u32(c,q+24),off:u32(c,q+42)});q+=46+nl+el+cl}
- return out}
-async function zipRead(f,e){const h=new DataView(await f.slice(e.off,e.off+30).arrayBuffer());
- const start=e.off+30+u16(h,26)+u16(h,28),raw=f.slice(start,start+e.csize);
- if(e.method===0)return raw;if(e.method!==8)throw Error("압축 방식 "+e.method+" 미지원");
- return new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob()}
-$("zip").onchange=async e=>{const f=e.target.files[0];$("o2").textContent="";const t=performance.now();
- try{const L=await zipList(f),imgs=L.filter(x=>/\.(jpe?g|png|gif|webp|bmp|avif)$/i.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"ko",{numeric:true}));
-  say("o2",f.name+" "+(f.size/1048576).toFixed(1)+"MB · 항목 "+L.length+" · 그림 "+imgs.length);
-  say("o2","앞 5개: "+imgs.slice(0,5).map(x=>x.name).join(", "));
-  if(imgs[0]){const bl=await zipRead(f,imgs[0]);$("zimg").src=URL.createObjectURL(bl);say("o2","첫 그림 표시 "+(performance.now()-t).toFixed(0)+"ms")}
-  if(performance.memory)say("o2","메모리 사용 "+(performance.memory.usedJSHeapSize/1048576).toFixed(0)+"MB")
- }catch(err){say("o2","실패: "+err.message)}};
-function decode(buf){ // UTF-8로 먼저 엄격하게 읽고, 깨지면 EUC-KR(=CP949 범위)로
- const b=new Uint8Array(buf);if(b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return["UTF-8(BOM)",new TextDecoder().decode(b.subarray(3))];
- if(b[0]===0xFF&&b[1]===0xFE)return["UTF-16LE",new TextDecoder("utf-16le").decode(b.subarray(2))];
- try{return["UTF-8",new TextDecoder("utf-8",{fatal:true}).decode(b)]}catch{return["EUC-KR",new TextDecoder("euc-kr").decode(b)]}}
-$("txt").onchange=async e=>{const f=e.target.files[0];$("o3").textContent="";
- try{const[enc,s]=decode(await f.arrayBuffer());say("o3",f.name+" · 감지: "+enc+" · "+s.length+"자");say("o3",s.slice(0,200))}catch(err){say("o3","실패: "+err.message)}};
-</script></body></html>
+<title>ReadSnap</title><link rel="stylesheet" href="style.css"></head>
+<body data-mode="home" data-paper="paper">
+<header>
+  <div class="grp"><button id="bOpen" title="파일 열기 (O)">파일<kbd>O</kbd></button><button id="bDir" title="폴더 열기 (Shift+O)">폴더<kbd>⇧O</kbd></button><button id="bList" title="목록 보이기·숨기기 (L)">목록<kbd>L</kbd></button></div>
+  <div class="title" id="title">ReadSnap</div>
+  <div class="grp img-only"><button id="bZoomOut" title="축소 (-)">−</button><button id="bFit" title="화면에 맞춤 (0)">맞춤</button><button id="bZoomIn" title="확대 (+)">+</button><button id="bRot" title="회전 (R)">회전<kbd>R</kbd></button><button id="bSpread" title="두 쪽 보기 (D)">두 쪽<kbd>D</kbd></button></div>
+  <div class="grp txt-only"><button id="bSmall" title="글자 작게 (-)">가−</button><button id="bBig" title="글자 크게 (+)">가+</button><button id="bLine" title="줄 간격 (G)">줄<kbd>G</kbd></button><button id="bFont" title="글꼴 (T)">글꼴<kbd>T</kbd></button><button id="bPaper" title="배경 (P)">배경<kbd>P</kbd></button><button id="bMark" title="책갈피 추가 (B)">책갈피<kbd>B</kbd></button><select id="marks" title="책갈피로 이동"><option value="">책갈피 ▾</option></select></div>
+  <div class="grp"><button id="bFull" title="전체 화면 (F)">전체<kbd>F</kbd></button><button id="bHelp" title="단축키 (?)">?</button></div>
+</header>
+<main>
+  <ul id="list" aria-label="파일 목록"></ul>
+  <section id="view">
+    <div id="home"><h1>ReadSnap</h1><p>사진·글 파일, 폴더, zip을 여기에 끌어다 놓거나 위 버튼으로 여세요.</p>
+      <p>사진: jpg png gif webp bmp avif · 글: txt md · 묶음: zip cbz</p></div>
+    <div id="imgbox" hidden></div>
+    <div id="txtbox" hidden><div id="pages"></div></div>
+    <div id="help" hidden>
+      ← → 다음·이전 (글은 쪽) · PageUp/PageDown 이전·다음 파일<br>
+      Home/End 처음·끝 · Backspace zip 밖으로 · L 목록 · F 전체 화면<br>
+      사진: + − 확대·축소 · 0 맞춤 · R 회전 · D 두 쪽 · 휠 넘기기, Ctrl+휠 확대<br>
+      글: + − 글자 크기 · G 줄 간격 · T 글꼴 · P 배경 · B 책갈피
+    </div>
+  </section>
+</main>
+<footer><span id="pos"></span><span id="info"></span><span id="msg"></span></footer>
+<input id="fileIn" type="file" multiple hidden accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.avif,.ico,.txt,.log,.csv,.md,.markdown,.zip,.cbz">
+<input id="dirIn" type="file" webkitdirectory hidden>
+<script src="core.js"></script><script src="app.js"></script>
+</body></html>

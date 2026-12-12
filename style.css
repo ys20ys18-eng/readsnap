@@ -1,0 +1,47 @@
+/* 모드별 색: 사진=어둡게(그림이 돋보이게), 글=종이색(오래 읽기 편하게) */
+[hidden]{display:none!important}
+:root{--bg:#F8F9FA;--panel:#FFFFFF;--line:#DCE0E5;--ink:#111827;--mut:#525A66;--acc:#2F5BD3;--hover:#E9ECEF;
+  --font:"Pretendard","Malgun Gothic",-apple-system,sans-serif;--bar:44px}
+body[data-mode=img]{--bg:#0F1115;--panel:#181B21;--line:#2A2F38;--ink:#E7E9EE;--mut:#A3AAB6;--acc:#7EA2FF;--on-acc:#0F1115;--hover:#232832}
+body[data-mode=txt][data-paper=paper]{--bg:#F4ECD8;--panel:#EDE3CB;--line:#D8CBAA;--ink:#2B2620;--mut:#5E5546;--hover:#E3D7B9}
+body[data-mode=txt][data-paper=white]{--bg:#FFFFFF;--panel:#F6F7F8;--line:#DCE0E5;--ink:#111827;--mut:#525A66;--hover:#ECEEF1}
+body[data-mode=txt][data-paper=dark]{--bg:#16181C;--panel:#1F2228;--line:#30343C;--ink:#D9DCE1;--mut:#A3AAB6;--acc:#7EA2FF;--on-acc:#0F1115;--hover:#2A2E36}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);display:grid;grid-template-rows:var(--bar) 1fr 28px;overflow:hidden}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;height:32px;padding:0 10px;cursor:pointer}
+button:hover{background:var(--hover)}
+button:focus-visible,select:focus-visible,li:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{border-color:var(--acc);color:var(--acc)}
+kbd{font-size:11px;color:var(--mut);margin-left:4px}
+header{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
+header .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+header .grp{display:flex;gap:4px}
+body:not([data-mode=img]) .img-only,body:not([data-mode=txt]) .txt-only{display:none}
+main{display:grid;grid-template-columns:240px 1fr;min-height:0}
+body.nolist main{grid-template-columns:0 1fr}
+#list{margin:0;padding:4px;list-style:none;overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
+#list li{padding:6px 8px;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#list li:hover{background:var(--hover)}
+#list li.cur{background:var(--acc);color:var(--on-acc,#fff)}
+#list li .k{display:inline-block;width:22px;color:inherit;opacity:.7}
+#view{position:relative;min-width:0;min-height:0;overflow:hidden}
+#home{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mut);border:2px dashed transparent}
+#home h1{color:var(--ink);font-size:24px;margin:0}
+#home.drag,body.drag #view{border-color:var(--acc)}
+#imgbox{height:100%;overflow:auto;display:flex;gap:4px;align-items:center;justify-content:center}
+#imgbox img{max-width:100%;max-height:100%;object-fit:contain;transition:transform 150ms ease;user-select:none}
+#imgbox.spread img{max-width:50%}
+#imgbox.zoomed{display:block;text-align:center}
+#imgbox.zoomed img{max-width:none;max-height:none}
+#txtbox{height:100%;overflow:hidden;padding:32px 0}
+#pages{height:100%;overflow:hidden;column-fill:auto;font-family:var(--rf,var(--font));font-size:var(--fs,18px);line-height:var(--lh,1.9);letter-spacing:var(--ls,0);word-break:keep-all;overflow-wrap:anywhere}
+#pages.plain{white-space:pre-wrap}
+#pages h1,#pages h2,#pages h3{line-height:1.4;margin:.6em 0 .3em}#pages p{margin:0 0 .6em}
+#pages pre{white-space:pre-wrap;background:var(--panel);padding:8px;border-radius:6px;font-size:.85em}
+#pages blockquote{margin:0 0 .6em;padding-left:12px;border-left:3px solid var(--line);color:var(--mut)}
+#pages a{color:var(--acc)}
+footer{display:flex;align-items:center;gap:16px;padding:0 12px;font-size:12px;color:var(--mut);background:var(--panel);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}
+footer #msg{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+footer #msg.err{color:#E5484D;font-weight:600}
+#help{position:absolute;inset:auto 16px 16px auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;line-height:1.8;box-shadow:0 4px 16px rgba(0,0,0,.2)}
