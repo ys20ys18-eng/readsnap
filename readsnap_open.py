@@ -38,6 +38,7 @@ def listing(folder: Path) -> list[str]:
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = False  # Windows에선 True면 두 번째 실행도 같은 포트에 붙어 요청이 갈라진다
 
     def __init__(self, port: int):
         super().__init__(("127.0.0.1", port), Handler)

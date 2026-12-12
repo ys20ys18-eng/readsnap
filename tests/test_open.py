@@ -78,6 +78,11 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.get(urllib.parse.quote(path, safe="/%"))[0], 404, path)
         self.assertEqual(self.get("/index.html", {"Host": "evil.example:47311"})[0], 403)
 
+    def test_second_server_same_port_refused(self):
+        # 두 번째 실행이 같은 포트에 또 붙으면 요청이 두 서버로 갈라져 사진이 404가 된다(12-12 실제 증상)
+        with self.assertRaises(OSError):
+            R.Server(self.srv.port)
+
     def test_add_needs_key(self):
         def post(key):
             body = json.dumps({"key": key, "path": str(self.dir)}).encode()
