@@ -35,7 +35,11 @@ await ok("사진 한 장으로 열면 폴더 전체가 이름 순, 고른 사진
       return { s, w: im.getBoundingClientRect().width, h: im.getBoundingClientRect().height, bw: b.clientWidth, bh: b.clientHeight }; });
     assert.ok(fill.s > 1, "가짜 그림이 칸보다 작아야 검사가 의미 있음");
     assert.ok(Math.abs(fill.w - fill.bw) < 2 || Math.abs(fill.h - fill.bh) < 2, JSON.stringify(fill));
+    // 깜박임 없음: 넘기는 동안 보기 칸이 한 번도 비면 안 된다(새 그림을 다 읽은 뒤 바꿔 끼움)
+    await p.evaluate(() => { window.__empty = 0; new MutationObserver(() => { if (!document.querySelector("#imgbox img")) window.__empty++; }).observe(document.getElementById("imgbox"), { childList: true }); });
     await p.keyboard.press("ArrowRight"); await p.waitForFunction(() => /^3 \//.test(document.getElementById("pos").textContent));
+    assert.equal(await p.evaluate(() => window.__empty), 0, "넘길 때 보기 칸이 비었음(깜박임)");
+    await p.keyboard.press("ArrowLeft"); await p.waitForFunction(() => /^2 \//.test(document.getElementById("pos").textContent));
   } finally { py.kill(); }
 });
 await ok("글 파일로 열면 글 모드", async () => {

@@ -53,17 +53,19 @@ function mode(m) { S.mode = m; body.dataset.mode = m; $("home").hidden = true; $
 
 // ---------- 사진 ----------
 async function showImg() {
-  mode("img"); S.urls.forEach(URL.revokeObjectURL); S.urls = [];
-  const box = $("imgbox"), idx = [S.cur]; box.textContent = "";
-  if (S.spread && S.list[S.cur + 1]?.kind === "img") idx.push(S.cur + 1);
-  for (const i of idx) {
-    const url = URL.createObjectURL(await S.list[i].get()); S.urls.push(url);
-    const im = new Image(); im.src = url; im.alt = S.list[i].name; box.append(im);
-    im.onload = () => { applyImg(); if (i === S.cur) $("info").textContent = `${im.naturalWidth}×${im.naturalHeight}`; };
-    im.onerror = () => msg(S.list[i].name + ": 브라우저가 못 여는 그림 형식", true);
+  mode("img"); msg("");
+  const box = $("imgbox"), cur = S.cur, idx = [cur], urls = [], ims = [];
+  if (S.spread && S.list[cur + 1]?.kind === "img") idx.push(cur + 1);
+  $("pos").textContent = `${cur + 1} / ${S.list.length}`; markCurrent();
+  for (const i of idx) { // 새 그림을 화면 밖에서 다 읽은 뒤 한 번에 바꿔 끼운다(먼저 비우면 깜박인다)
+    const url = URL.createObjectURL(await S.list[i].get()), im = new Image(); urls.push(url);
+    im.src = url; im.alt = S.list[i].name; ims.push(im);
+    await im.decode().catch(() => msg(S.list[i].name + ": 브라우저가 못 여는 그림 형식", true));
   }
+  if (cur !== S.cur) return urls.forEach(URL.revokeObjectURL); // 읽는 사이 다른 그림으로 넘어감
+  S.urls.forEach(URL.revokeObjectURL); S.urls = urls; box.replaceChildren(...ims);
+  $("info").textContent = `${ims[0].naturalWidth}×${ims[0].naturalHeight}`;
   box.classList.toggle("spread", idx.length > 1); applyImg();
-  $("pos").textContent = `${S.cur + 1} / ${S.list.length}`; msg(""); markCurrent();
 }
 function applyImg() {
   const box = $("imgbox"); box.classList.toggle("zoomed", S.zoom !== 1);
