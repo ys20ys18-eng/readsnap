@@ -35,6 +35,22 @@ class TargetTest(unittest.TestCase):
             self.assertEqual(sorted(R.listing(d)), sorted(["p10.jpg", "p2.jpg", "p1.PNG", "소설.txt", "책.zip"]))
 
 
+class SafetyTest(unittest.TestCase):
+    def test_only_own_window_url(self):
+        # 다른 프로그램이 47311을 차지하고 이상한 주소를 돌려줘도 cmd로 넘기지 않는다(리뷰 지적 1)
+        self.assertTrue(R.safe_url("http://127.0.0.1:47311/index.html?src=Ab_c-9"))
+        for bad in ["x & evil.exe", "http://127.0.0.1:47311/index.html?src=a&b", "http://evil/index.html?src=a", ""]:
+            self.assertFalse(R.safe_url(bad), bad)
+
+    def test_idle_survives_pc_sleep(self):
+        # 절전에서 깨면 오래 멈춘 것처럼 보이므로 창이 신호를 다시 보낼 시간을 준다(리뷰 지적 2)
+        srv = type("S", (), {})()
+        srv.last = R.time.monotonic() - 10_000
+        self.assertFalse(R.idle_over(srv, gap=3600))
+        srv.last = R.time.monotonic() - 10_000
+        self.assertTrue(R.idle_over(srv, gap=15))
+
+
 class ServerTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

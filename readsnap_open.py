@@ -7,6 +7,7 @@ import ctypes
 import json
 import logging
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -117,9 +118,21 @@ def ask_running(path: str) -> str | None:
         body = json.dumps({"key": key, "path": path}).encode()
         req = urllib.request.Request(f"http://127.0.0.1:{PORT}/add", data=body, method="POST")
         with urllib.request.urlopen(req, timeout=3) as r:
-            return json.loads(r.read())["url"]
-    except (OSError, ValueError, KeyError):
+            url = json.loads(r.read())["url"]
+        return url if safe_url(url) else None
+    except (OSError, ValueError, KeyError, TypeError):
         return None
+
+
+def safe_url(url) -> bool:  # 받은 주소는 cmd로 넘어가므로 우리 창 주소 모양만 믿는다
+    return isinstance(url, str) and re.fullmatch(rf"http://127\.0\.0\.1:{PORT}/index\.html\?src=[A-Za-z0-9_-]+", url) is not None
+
+
+def idle_over(srv, gap: float) -> bool:
+    now = time.monotonic()
+    if gap > 60:  # PC가 절전에서 깨어남: 그동안 창이 신호를 못 보냈으니 다시 기다린다
+        srv.last = now
+    return now - srv.last >= IDLE_SEC
 
 
 def open_window(url: str):
@@ -146,8 +159,12 @@ def main(path: str) -> None:
         if not url:
             raise RuntimeError(f"포트 {PORT}를 다른 프로그램이 쓰고 있습니다") from None
         return open_window(url)
-    while time.monotonic() - srv.last < IDLE_SEC:
+    prev = time.monotonic()
+    while True:
         time.sleep(15)
+        gap, prev = time.monotonic() - prev, time.monotonic()
+        if idle_over(srv, gap):
+            break
     srv.shutdown()
 
 

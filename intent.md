@@ -1,4 +1,4 @@
-# intent: 탐색기 오른쪽 버튼으로 ReadSnap 열기 (상태: 구현 중, 2026-12-12)
+# intent: 탐색기 오른쪽 버튼으로 ReadSnap 열기 (상태: 완료·사용 중, 2026-12-12)
 
 1. 목적: 탐색기에서 폴더나 사진·글·zip 파일을 오른쪽 버튼 → "ReadSnap으로 열기"로 바로 읽는다. 꿀뷰 대신.
 2. 핵심: 사진 한 장을 골라도 같은 폴더의 사진·글 전체가 이름 순 목록에 뜨고, 고른 파일부터 보여 준다.
@@ -6,12 +6,12 @@
 4. 서버 규칙: 127.0.0.1만, 고정 포트 47311(창마다 주소가 같아야 글꼴·읽던 위치가 이어짐), 읽기 전용(GET), 고른 폴더 하나만.
 5. 보안: 폴더마다 무작위 토큰, 목록에 있는 이름만 내줌(../ 불가), Host 머리글 검사(DNS 리바인딩 막기).
 6. 이미 떠 있으면: 두 번째 실행은 새 서버 대신 떠 있는 서버에 폴더를 추가한다. 비밀 키는 %LOCALAPPDATA%\ReadSnap\key(웹 페이지는 못 읽음).
-7. 꺼짐: 창이 30초마다 신호를 보내고, 3분간 아무 요청이 없으면 서버가 스스로 꺼진다.
+7. 꺼짐: 창이 30초마다 신호를 보내고, 3분간 아무 요청이 없으면 서버가 스스로 꺼진다. PC 절전에서 깨면 3분을 다시 센다. 다른 서버가 준 창 주소는 우리 모양일 때만 연다.
 8. 오류: %LOCALAPPDATA%\ReadSnap\server.log에 적고 알림 창을 띄운 뒤 멈춘다.
 9. 메뉴 등록: menu_register.ps1 → HKCU\Software\Classes 아래에만(관리자 권한 불필요). menu_register.ps1 -Remove로 전부 지운다.
-10. 등록 위치: Directory\shell, Directory\Background\shell, SystemFileAssociations\<확장자>\shell (각각 ReadSnap 키 하나).
+10. 등록 위치: Directory\shell, Directory\Background\shell, SystemFileAssociations\<확장자>\shell (각각 ReadSnap 키 하나) + "연결 프로그램"용 ReadSnap.File 키와 확장자 15종 OpenWithProgids 값. -Remove는 값과 키를 지우고, 빈 OpenWithProgids 칸만 남긴다(무해).
 11. 그대로 둠: 끌어다 놓기, O·Shift+O 열기, 인터넷 판(GitHub Pages). 파일 옮기기·지우기 코드 없음.
-12. 하지 않음: 더블클릭 기본 앱 변경(사용자 미답), 하위 폴더 탐색, 1차 제외 형식(PSD·TIFF·RAR·7z).
+12. 하지 않음: 더블클릭 기본 앱 변경(사용자가 "다른 앱 선택 → 항상"으로 직접), 하위 폴더 탐색, 1차 제외 형식(PSD·TIFF·RAR·7z).
 13. 한계: Windows 11은 "더 많은 옵션 표시"(Shift+F10) 안에 메뉴가 나온다. 끌어다 놓기 창(file://)과 읽던 위치는 따로 저장된다.
 
 테스트 이름 목록
