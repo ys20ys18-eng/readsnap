@@ -1,7 +1,7 @@
 ﻿# ReadSnap 오른쪽 버튼 메뉴 등록·지우기. 내 계정 설정(HKCU\Software\Classes)에만 쓰고 관리자 권한이 필요 없다.
-#   미리 보기: powershell -ExecutionPolicy Bypass -File 메뉴등록.ps1 -DryRun
-#   등록:      powershell -ExecutionPolicy Bypass -File 메뉴등록.ps1
-#   지우기:    powershell -ExecutionPolicy Bypass -File 메뉴등록.ps1 -Remove
+#   미리 보기: powershell -ExecutionPolicy Bypass -File menu_register.ps1 -DryRun
+#   등록:      powershell -ExecutionPolicy Bypass -File menu_register.ps1
+#   지우기:    powershell -ExecutionPolicy Bypass -File menu_register.ps1 -Remove
 param([switch]$DryRun, [switch]$Remove)
 $ErrorActionPreference = 'Stop'
 

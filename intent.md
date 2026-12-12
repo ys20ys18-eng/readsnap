@@ -8,7 +8,7 @@
 6. 이미 떠 있으면: 두 번째 실행은 새 서버 대신 떠 있는 서버에 폴더를 추가한다. 비밀 키는 %LOCALAPPDATA%\ReadSnap\key(웹 페이지는 못 읽음).
 7. 꺼짐: 창이 30초마다 신호를 보내고, 3분간 아무 요청이 없으면 서버가 스스로 꺼진다.
 8. 오류: %LOCALAPPDATA%\ReadSnap\server.log에 적고 알림 창을 띄운 뒤 멈춘다.
-9. 메뉴 등록: 메뉴등록.ps1 → HKCU\Software\Classes 아래에만(관리자 권한 불필요). 메뉴지우기.ps1로 전부 지운다.
+9. 메뉴 등록: menu_register.ps1 → HKCU\Software\Classes 아래에만(관리자 권한 불필요). menu_register.ps1 -Remove로 전부 지운다.
 10. 등록 위치: Directory\shell, Directory\Background\shell, SystemFileAssociations\<확장자>\shell (각각 ReadSnap 키 하나).
 11. 그대로 둠: 끌어다 놓기, O·Shift+O 열기, 인터넷 판(GitHub Pages). 파일 옮기기·지우기 코드 없음.
 12. 하지 않음: 더블클릭 기본 앱 변경(사용자 미답), 하위 폴더 탐색, 1차 제외 형식(PSD·TIFF·RAR·7z).
