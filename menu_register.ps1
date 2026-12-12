@@ -31,6 +31,7 @@ if ($Remove) {
 $py = (Get-Command pyw.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $py) { throw 'pyw.exe(파이썬 실행기)를 찾지 못했습니다. 파이썬 설치를 확인하세요.' }
 $script = Join-Path $PSScriptRoot 'readsnap_open.py'
+$icon = Join-Path $PSScriptRoot 'icon.ico'
 
 function Add-OpenWith($cmd) {  # "연결 프로그램" 목록에 ReadSnap 추가. 기본 앱은 바꾸지 않는다(사용자가 직접 "항상" 선택)
     if ($DryRun) { "만들 키: HKCU\$prog  →  $cmd"; $exts | ForEach-Object { "만들 값: HKCU\Software\Classes\$_\OpenWithProgids\ReadSnap.File" }; return }
@@ -40,8 +41,7 @@ function Add-OpenWith($cmd) {  # "연결 프로그램" 목록에 ReadSnap 추가
     $open = $k.CreateSubKey('shell\open')
     $open.SetValue('FriendlyAppName', 'ReadSnap')
     $open.CreateSubKey('command').SetValue('', $cmd)
-    $chrome = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction SilentlyContinue).'(default)'
-    if ($chrome) { $k.CreateSubKey('DefaultIcon').SetValue('', "$chrome,0") }  # 아이콘: 크롬 모양(없으면 생략)
+    $k.CreateSubKey('DefaultIcon').SetValue('', $icon)
     $k.Close()
     foreach ($e in $exts) { $w = $reg.CreateSubKey("Software\Classes\$e\OpenWithProgids"); $w.SetValue('ReadSnap.File', ''); $w.Close() }
 }
@@ -52,6 +52,7 @@ foreach ($t in $targets) {
     if ($DryRun) { "만들 키: HKCU\$key  →  $cmd"; continue }
     $k = $reg.CreateSubKey($key)  # 이미 있는 다른 값은 건드리지 않는다
     $k.SetValue('', 'ReadSnap으로 열기')
+    $k.SetValue('Icon', $icon)
     $k.SetValue('MultiSelectModel', 'Single')  # 여러 개를 고르면 메뉴를 숨긴다(창이 여러 개 뜨는 것 방지)
     $k.CreateSubKey('command').SetValue('', $cmd)
     $k.Close()

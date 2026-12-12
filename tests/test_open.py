@@ -61,6 +61,7 @@ class ServerTest(unittest.TestCase):
         code, body = self.get("/index.html")
         self.assertEqual(code, 200)
         self.assertIn(b"app.js", body)
+        self.assertEqual(self.get("/icon.svg")[0], 200)
 
     def test_list_json(self):
         code, body = self.get(f"/s/{self.token}/list")

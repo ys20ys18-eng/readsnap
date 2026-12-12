@@ -21,7 +21,7 @@ from pathlib import Path
 PORT = 47311  # 고정: 창마다 주소가 같아야 글꼴·읽던 위치(localStorage)가 이어진다
 IDLE_SEC = 180
 APP = Path(__file__).resolve().parent
-APP_FILES = {"/index.html": "text/html", "/app.js": "text/javascript", "/core.js": "text/javascript", "/style.css": "text/css"}
+APP_FILES = {"/index.html": "text/html", "/app.js": "text/javascript", "/core.js": "text/javascript", "/style.css": "text/css", "/icon.svg": "image/svg+xml"}
 EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".avif", ".ico",  # core.js kindOf와 같은 목록
         ".txt", ".log", ".csv", ".md", ".markdown", ".zip", ".cbz"}
 HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ReadSnap"
