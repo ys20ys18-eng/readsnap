@@ -6,6 +6,10 @@
 ## 실행
 - PC: `ReadSnap.bat` 더블클릭 → 크롬 앱 창으로 열림. 파일·폴더·zip을 창에 끌어다 놓아도 됩니다.
 - 폰·다른 PC: https://ys20ys18-eng.github.io/readsnap/ (같은 화면)
+- 탐색기 오른쪽 버튼: 한 번만 `메뉴등록.ps1`을 실행하면 폴더·사진·글·zip을 오른쪽 버튼 → **ReadSnap으로 열기**로 엽니다. 사진 한 장을 골라도 같은 폴더 전체가 이름 순으로 뜨고 그 사진부터 보입니다. Windows 11은 '더 많은 옵션 표시'(Shift+F10, 또는 Shift+오른쪽 클릭) 안에 있습니다.
+  - 등록: `powershell -ExecutionPolicy Bypass -File 메뉴등록.ps1` (먼저 `-DryRun`으로 미리 보기)
+  - 지우기: `powershell -ExecutionPolicy Bypass -File 메뉴등록.ps1 -Remove`
+  - 이 창은 끌어다 놓기 창과 읽던 자리·설정이 따로 저장됩니다(주소가 달라서).
 
 ## 단축키
 | 어디서 | 키 | 하는 일 |
@@ -33,3 +37,5 @@
 ## 검사(개발용)
 - `node --test` : 핵심 부품 15개 (zip·글자 감지·쪽 나누기·md 안전)
 - `python -I tests/make_fixtures.py <폴더>` 후 `node tests/e2e.mjs <폴더> <스크린샷폴더>` : 화면 10개 (playwright 필요)
+- `python tests/test_open.py` : 오른쪽 버튼 서버 7개 (빈 경로·목록 밖 파일·다른 주소 막기)
+- `node tests/e2e_open.mjs <가짜파일폴더>` : 오른쪽 버튼 화면 3개 (설치된 크롬으로 돌리려면 `PW_CHANNEL=chrome`)

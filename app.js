@@ -182,4 +182,18 @@ addEventListener("dragleave", () => body.classList.remove("drag"));
 addEventListener("drop", e => { e.preventDefault(); body.classList.remove("drag"); if (e.dataTransfer.files.length) openFiles(e.dataTransfer.files); });
 addEventListener("resize", () => { clearTimeout(S.rt); S.rt = setTimeout(relayout, 150); });
 body.classList.toggle("nolist", !set.list); body.dataset.paper = set.paper;
+
+// 오른쪽 버튼 열기(readsnap_open.py)로 열린 창: 주소의 src로 내 PC 안 서버에서 폴더 목록을 받는다.
+async function openServed(src) {
+  const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status + " " + url); return r; };
+  try {
+    const { title, start, names } = await (await get(`/s/${src}/list`)).json();
+    const items = names.map(name => ({ name, kind: kindOf(name), get: async () => (await get(`/s/${src}/f/${encodeURIComponent(name)}`)).blob() }));
+    const sorted = items.filter(x => x.kind).sort(byName), i = sorted.findIndex(x => x.name === start);
+    if (sorted[i]?.kind === "zip") openZip(await sorted[i].get(), start, false); else showList(items, title, i);
+    setInterval(() => fetch("/ping").catch(() => {}), 30000); // 창이 열려 있는 동안 서버가 꺼지지 않게
+  } catch (e) { msg("폴더 받기 실패: " + e.message, true); }
+}
+const src = new URLSearchParams(location.search).get("src");
+if (src) openServed(src);
 })();

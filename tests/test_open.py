@@ -1,0 +1,97 @@
+# readsnap_open.py 검사. 실행: python tests/test_open.py  (ReadSnap 폴더에서)
+import json
+import urllib.parse
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import readsnap_open as R  # noqa: E402
+
+
+def make_folder(root: Path) -> Path:
+    d = root / "만화 1권"
+    d.mkdir()
+    for n in ["p10.jpg", "p2.jpg", "p1.PNG", "소설.txt", "책.zip", "메모.docx"]:
+        (d / n).write_bytes(n.encode("utf-8"))
+    (d / "하위폴더.jpg").mkdir()
+    return d
+
+
+class TargetTest(unittest.TestCase):
+    def test_folder_and_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = make_folder(Path(t))
+            self.assertEqual(R.target(str(d)), (d, ""))
+            self.assertEqual(R.target(str(d / "p2.jpg")), (d, "p2.jpg"))
+
+    def test_listing_only_known_files(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = make_folder(Path(t))
+            self.assertEqual(sorted(R.listing(d)), sorted(["p10.jpg", "p2.jpg", "p1.PNG", "소설.txt", "책.zip"]))
+
+
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = make_folder(Path(self.tmp.name))
+        self.srv = R.Server(0)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.token = self.srv.add(self.dir, "p2.jpg")
+        self.base = f"http://127.0.0.1:{self.srv.port}"
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        self.tmp.cleanup()
+
+    def get(self, path, headers=None):
+        req = urllib.request.Request(self.base + path, headers=headers or {})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, b""
+
+    def test_app_page(self):
+        code, body = self.get("/index.html")
+        self.assertEqual(code, 200)
+        self.assertIn(b"app.js", body)
+
+    def test_list_json(self):
+        code, body = self.get(f"/s/{self.token}/list")
+        data = json.loads(body)
+        self.assertEqual((code, data["title"], data["start"]), (200, "만화 1권", "p2.jpg"))
+        self.assertIn("소설.txt", data["names"])
+
+    def test_file_bytes(self):
+        name = urllib.parse.quote("소설.txt")
+        self.assertEqual(self.get(f"/s/{self.token}/f/{name}"), (200, "소설.txt".encode("utf-8")))
+
+    def test_refuses(self):
+        for path in [f"/s/{self.token}/f/메모.docx", f"/s/{self.token}/f/..%5Cx.jpg", f"/s/{self.token}/f/../app.js",
+                     "/s/wrong/list", "/s/wrong/f/p1.PNG", "/readsnap_open.py"]:
+            self.assertEqual(self.get(urllib.parse.quote(path, safe="/%"))[0], 404, path)
+        self.assertEqual(self.get("/index.html", {"Host": "evil.example:47311"})[0], 403)
+
+    def test_add_needs_key(self):
+        def post(key):
+            body = json.dumps({"key": key, "path": str(self.dir)}).encode()
+            req = urllib.request.Request(self.base + "/add", data=body, method="POST")
+            try:
+                with urllib.request.urlopen(req) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, None
+        self.assertEqual(post("wrong")[0], 403)
+        code, data = post(self.srv.key)
+        self.assertEqual(code, 200)
+        self.assertEqual(self.get(f"/s/{data['token']}/list")[0], 200)
+
+
+if __name__ == "__main__":
+    unittest.main()
